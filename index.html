@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sentence Patterns Game</title>
+    <style>
+        :root {
+            --primary: #4CAF50;
+            --primary-dark: #388E3C;
+            --secondary: #FFC107;
+            --background: #F5F5F5;
+            --text: #333;
+            --white: #FFFFFF;
+            --correct: #66BB6A;
+            --incorrect: #EF5350;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 600px;
+            height: 100%;
+            background-color: var(--white);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease-in-out;
+        }
+
+        .page.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            color: var(--primary-dark);
+            text-align: center;
+        }
+
+        h2 {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            margin: 10px;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary);
+            color: var(--text);
+        }
+
+        .btn-secondary:hover {
+            background-color: #FFA000;
+        }
+
+        #home-page {
+            background: linear-gradient(135deg, #8BC34A 0%, #4CAF50 100%);
+        }
+
+        #home-page h1 {
+            color: var(--white);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .food-image-container {
+            width: 150px;
+            height: 150px;
+            margin-bottom: 30px;
+            border-radius: 20px;
+            box-shadow: 0 6px 10px rgba(0,0,0,0.15);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: var(--white);
+            padding: 10px;
+            border: 4px solid var(--primary);
+        }
+
+        .food-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .category-grid, .choice-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .category-btn {
+            padding: 20px;
+            font-size: 1.1rem;
+            background-color: var(--white);
+            border: 2px solid var(--primary);
+            border-radius: 15px;
+            color: var(--primary-dark);
+        }
+
+        .category-btn:hover {
+            background-color: #E8F5E9;
+        }
+
+        /* Sentence Scramble Styles */
+        .sentence-area {
+            min-height: 60px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            width: 100%;
+            padding: 10px;
+            border-bottom: 2px dashed #ccc;
+        }
+
+        .word-bank {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            min-height: 60px;
+        }
+
+        .word-btn {
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            background-color: var(--white);
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            color: var(--primary-dark);
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+        }
+
+        .word-btn.placeholder {
+            background-color: #eee;
+            border-color: #999;
+            color: #999;
+            cursor: default;
+        }
+
+        .word-btn:not(.placeholder):hover {
+            background-color: #E8F5E9;
+            transform: translateY(-2px);
+        }
+
+        #completion-page {
+            text-align: center;
+        }
+
+        .stars {
+            font-size: 4rem;
+            color: var(--secondary);
+            margin: 20px 0;
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Edit Modal */
+        #edit-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        #edit-modal.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: var(--white);
+            width: 90%;
+            max-width: 500px;
+            height: 80%;
+            border-radius: 20px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .close-modal {
+            font-size: 2rem;
+            cursor: pointer;
+            color: var(--incorrect);
+        }
+
+        textarea {
+            flex-grow: 1;
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+            resize: none;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 15px;
+        }
+
+        .error-msg {
+            color: var(--incorrect);
+            font-size: 0.9rem;
+            margin-top: 10px;
+            display: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        
+        <!-- Home Page -->
+        <div id="home-page" class="page active">
+            <h1>Sentence Patterns</h1>
+            <button class="btn btn-primary" onclick="game.start()">START GAME</button>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn btn-secondary" style="font-size: 1rem;" onclick="editor.open('words')">Edit Words</button>
+                <button class="btn btn-secondary" style="font-size: 1rem;" onclick="editor.open('patterns')">Edit Patterns</button>
+            </div>
+        </div>
+
+        <!-- Page 2: What is it? (Identify Category) -->
+        <div id="cat-page" class="page">
+            <h2>What is it?</h2>
+            <div class="food-image-container">
+                <img id="cat-img" class="food-image" src="" alt="food">
+            </div>
+            <div class="category-grid" id="cat-grid">
+                <!-- Buttons populated by JS -->
+            </div>
+        </div>
+
+        <!-- Page 3: Arrange Sentence 1 (It is...) -->
+        <div id="sent1-page" class="page">
+            <h2>Arrange the sentence!</h2>
+            <div class="food-image-container">
+                <img id="sent1-img" class="food-image" src="" alt="food">
+            </div>
+            <div id="sent1-area" class="sentence-area">
+                <!-- Dropped words appear here -->
+            </div>
+            <div id="sent1-bank" class="word-bank">
+                <!-- Jumbled words appear here -->
+            </div>
+        </div>
+
+        <!-- Page 4: Is it a... (Yes/No) -->
+        <div id="yn-page" class="page">
+            <h2><span id="yn-question">Is it a...?</span></h2>
+            <div class="food-image-container">
+                <img id="yn-img" class="food-image" src="" alt="food">
+            </div>
+            <div class="choice-grid">
+                <button class="btn btn-primary" onclick="game.handleYN(true)">Yes, it is.</button>
+                <button class="btn btn-incorrect" onclick="game.handleYN(false)" style="background-color: var(--incorrect); color: white;">No, it is not.</button>
+            </div>
+        </div>
+
+        <!-- Page 5: Arrange Sentence 2 (I want...) -->
+        <div id="sent2-page" class="page">
+            <h2>What do you want?</h2>
+            <div class="food-image-container">
+                <img id="sent2-img" class="food-image" src="" alt="food">
+            </div>
+            <div id="sent2-area" class="sentence-area"></div>
+            <div id="sent2-bank" class="word-bank"></div>
+        </div>
+
+        <!-- Completion Page -->
+        <div id="completion-page" class="page">
+            <h1>Great Job!</h1>
+            <div class="stars">★★★★★</div>
+            <button class="btn btn-primary" onclick="game.start()">Play Again</button>
+        </div>
+
+        <!-- Edit Modal -->
+        <div id="edit-modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modal-title">Edit Data</h3>
+                    <span class="close-modal" onclick="editor.close()">×</span>
+                </div>
+                <textarea id="editor-textarea"></textarea>
+                <p id="error-msg" class="error-msg">Invalid JSON format.</p>
+                <div class="modal-buttons">
+                    <button class="btn btn-secondary" onclick="editor.resetToDefault()">Reset to Default</button>
+                    <button class="btn btn-primary" onclick="editor.save()">Save Changes</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Audio Manager (Web Audio API) ---
+        class AudioManager {
+            constructor() {
+                this.audioCtx = null;
+            }
+
+            init() {
+                if (!this.audioCtx) {
+                    this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            playTone(frequency, duration) {
+                if (!this.audioCtx) return;
+                const oscillator = this.audioCtx.createOscillator();
+                const gainNode = this.audioCtx.createGain();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(frequency, this.audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(0.1, this.audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + duration);
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioCtx.destination);
+                oscillator.start();
+                oscillator.stop(this.audioCtx.currentTime + duration);
+            }
+
+            correct() {
+                this.init();
+                this.playTone(660, 0.3); // E6
+                setTimeout(() => this.playTone(880, 0.4), 150); // A6
+            }
+
+            incorrect() {
+                this.init();
+                this.playTone(220, 0.4); // A3
+            }
+        }
+
+        // --- Data Manager (LocalStorage) ---
+        class DataManager {
+            constructor() {
+                this.defaultWords = {
+                    "Fruit": ["apple", "banana", "watermelon", "strawberry"],
+                    "Vegetable": ["broccoli", "carrot", "pumpkin", "corn"],
+                    "Grain": ["rice", "bread", "noodles"],
+                    "Protein": ["chicken", "egg", "fish", "tofu"]
+                };
+                this.defaultPatterns = {
+                    "is_a": "It is {article} {word}.",
+                    "i_want": "I want {article} {word}."
+                };
+                // Use placeholder images (in a real app, these would be URLs or local paths)
+                this.imageMap = {
+                    "apple": "https://cdn-icons-png.flaticon.com/512/415/415733.png",
+                    "banana": "https://cdn-icons-png.flaticon.com/512/5990/5990738.png",
+                    "watermelon": "https://cdn-icons-png.flaticon.com/512/1346/1346667.png",
+                    "strawberry": "https://cdn-icons-png.flaticon.com/512/5990/5990724.png",
+                    "broccoli": "https://cdn-icons-png.flaticon.com/512/2352/2352045.png",
+                    "carrot": "https://cdn-icons-png.flaticon.com/512/2224/2224179.png",
+                    "pumpkin": "https://cdn-icons-png.flaticon.com/512/1038/1038062.png",
+                    "corn": "https://cdn-icons-png.flaticon.com/512/1468/1468438.png",
+                    "rice": "https://cdn-icons-png.flaticon.com/512/2352/2352116.png",
+                    "bread": "https://cdn-icons-png.flaticon.com/512/2256/2256971.png",
+                    "noodles": "https://cdn-icons-png.flaticon.com/512/3371/3371685.png",
+                    "chicken": "https://cdn-icons-png.flaticon.com/512/3032/3032355.png",
+                    "egg": "https://cdn-icons-png.flaticon.com/512/839/839081.png",
+                    "fish": "https://cdn-icons-png.flaticon.com/512/1976/1976693.png",
+                    "tofu": "https://cdn-icons-png.flaticon.com/512/1093/1093568.png"
+                };
+            }
+
+            getWords() {
+                const stored = localStorage.getItem('sp_words');
+                return stored ? JSON.parse(stored) : this.defaultWords;
+            }
+
+            getPatterns() {
+                const stored = localStorage.getItem('sp_patterns');
+                return stored ? JSON.parse(stored) : this.defaultPatterns;
+            }
+
+            getImage(word) {
+                return this.imageMap[word] || 'https://cdn-icons-png.flaticon.com/512/847/847969.png'; // Default icon
+            }
+
+            saveWords(data) {
+                localStorage.setItem('sp_words', JSON.stringify(data));
+            }
+
+            savePatterns(data) {
+                localStorage.setItem('sp_patterns', JSON.stringify(data));
+            }
+        }
+
+        // --- Editor Manager ---
+        class Editor {
+            constructor() {
+                this.modal = document.getElementById('edit-modal');
+                this.textarea = document.getElementById('editor-textarea');
+                this.title = document.getElementById('modal-title');
+                this.errorMsg = document.getElementById('error-msg');
+                this.currentType = '';
+            }
+
+            open(type) {
+                this.currentType = type;
+                this.errorMsg.style.display = 'none';
+                if (type === 'words') {
+                    this.title.textContent = "Edit Words (JSON)";
+                    this.textarea.value = JSON.stringify(dataManager.getWords(), null, 2);
+                } else {
+                    this.title.textContent = "Edit Sentence Patterns (JSON)";
+                    this.textarea.value = JSON.stringify(dataManager.getPatterns(), null, 2);
+                }
+                this.modal.classList.add('active');
+            }
+
+            close() {
+                this.modal.classList.remove('active');
+            }
+
+            save() {
+                try {
+                    const json = JSON.parse(this.textarea.value);
+                    if (this.currentType === 'words') {
+                        dataManager.saveWords(json);
+                    } else {
+                        dataManager.savePatterns(json);
+                    }
+                    this.close();
+                    alert("Saved successfully!");
+                } catch (e) {
+                    this.errorMsg.style.display = 'block';
+                }
+            }
+
+            resetToDefault() {
+                if (confirm("Are you sure you want to reset to default?")) {
+                    if (this.currentType === 'words') {
+                        localStorage.removeItem('sp_words');
+                    } else {
+                        localStorage.removeItem('sp_patterns');
+                    }
+                    this.close();
+                    initGameData(); // Refresh data
+                }
+            }
+        }
+
+        // --- Game Manager ---
+        class GameManager {
+            constructor() {
+                this.currentPage = null;
+                this.gameState = {
+                    currentItem: null,
+                    currentCategory: null,
+                    step: 0, // 0: Category, 1: Sent1, 2: YN, 3: Sent2
+                    score: 0
+                };
+                this.words = {};
+                this.patterns = {};
+            }
+
+            init() {
+                this.loadData();
+                this.showPage('home-page');
+            }
+
+            loadData() {
+                this.words = dataManager.getWords();
+                this.patterns = dataManager.getPatterns();
+            }
+
+            start() {
+                this.loadData();
+                this.gameState.score = 0;
+                this.gameState.step = 0;
+                
+                // Select random item
+                const categories = Object.keys(this.words);
+                const randomCat = categories[Math.floor(Math.random() * categories.length)];
+                const items = this.words[randomCat];
+                const randomItem = items[Math.floor(Math.random() * items.length)];
+
+                this.gameState.currentItem = randomItem;
+                this.gameState.currentCategory = randomCat;
+
+                this.setupCatPage();
+                this.showPage('cat-page');
+            }
+
+            showPage(pageId) {
+                const oldPage = document.querySelector('.page.active');
+                if (oldPage) oldPage.classList.remove('active');
+                const newPage = document.getElementById(pageId);
+                if (newPage) newPage.classList.add('active');
+                this.currentPage = pageId;
+            }
+
+            nextStep() {
+                this.gameState.step++;
+                switch (this.gameState.step) {
+                    case 1: this.setupSent1Page(); this.showPage('sent1-page'); break;
+                    case 2: this.setupYNPage(); this.showPage('yn-page'); break;
+                    case 3: this.setupSent2Page(); this.showPage('sent2-page'); break;
+                    case 4: this.showPage('completion-page'); break;
+                }
+            }
+
+            // --- Page Setups ---
+
+            setupCatPage() {
+                const img = document.getElementById('cat-img');
+                img.src = dataManager.getImage(this.gameState.currentItem);
+                const grid = document.getElementById('cat-grid');
+                grid.innerHTML = '';
+                Object.keys(this.words).forEach(cat => {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn category-btn';
+                    btn.textContent = cat;
+                    btn.onclick = () => this.checkCategory(cat);
+                    grid.appendChild(btn);
+                });
+            }
+
+            checkCategory(selected) {
+                if (selected === this.gameState.currentCategory) {
+                    audioManager.correct();
+                    this.nextStep();
+                } else {
+                    audioManager.incorrect();
+                }
+            }
+
+            setupSent1Page() {
+                const item = this.gameState.currentItem;
+                document.getElementById('sent1-img').src = dataManager.getImage(item);
+                const pattern = this.patterns.is_a || "It is {article} {word}.";
+                const sentence = this.formatSentence(pattern, item);
+                this.setupScramble('sent1', sentence);
+            }
+
+            setupSent2Page() {
+                const item = this.gameState.currentItem;
+                document.getElementById('sent2-img').src = dataManager.getImage(item);
+                const pattern = this.patterns.i_want || "I want {article} {word}.";
+                const sentence = this.formatSentence(pattern, item);
+                this.setupScramble('sent2', sentence);
+            }
+
+            formatSentence(pattern, word) {
+                const article = /^[aeiou]/i.test(word) ? "an" : "a";
+                return pattern
+                    .replace('{article}', article)
+                    .replace('{word}', word)
+                    .replace('.', '') // Remove punctuation for scrambling
+                    .trim();
+            }
+
+            setupScramble(prefix, sentence) {
+                const words = sentence.split(' ');
+                const jumbled = [...words].sort(() => Math.random() - 0.5);
+                const area = document.getElementById(`${prefix}-area`);
+                const bank = document.getElementById(`${prefix}-bank`);
+                area.innerHTML = '';
+                bank.innerHTML = '';
+
+                words.forEach((word, index) => {
+                    const placeholder = document.createElement('button');
+                    placeholder.className = 'word-btn placeholder';
+                    placeholder.textContent = (index + 1);
+                    placeholder.id = `${prefix}-placeholder-${index}`;
+                    area.appendChild(placeholder);
+                });
+
+                jumbled.forEach((word, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'word-btn';
+                    btn.textContent = word;
+                    btn.id = `${prefix}-word-${index}`;
+                    btn.onclick = () => this.moveWord(prefix, word, btn);
+                    bank.appendChild(btn);
+                });
+
+                this.scrambleState = { prefix, words, bank };
+            }
+
+            moveWord(prefix, word, btn) {
+                const area = document.getElementById(`${prefix}-area`);
+                const placeholders = area.querySelectorAll('.placeholder');
+                let targetPlaceholder = null;
+
+                for (const ph of placeholders) {
+                    if (ph.classList.contains('placeholder')) {
+                        targetPlaceholder = ph;
+                        break;
+                    }
+                }
+
+                if (targetPlaceholder) {
+                    // Move to placeholder
+                    const newBtn = document.createElement('button');
+                    newBtn.className = 'word-btn';
+                    newBtn.textContent = word;
+                    newBtn.onclick = () => this.returnWord(prefix, word, newBtn, btn);
+                    
+                    area.replaceChild(newBtn, targetPlaceholder);
+                    btn.style.display = 'none'; // Hide from bank
+                    
+                    this.checkScrambleCompletion(prefix);
+                }
+            }
+
+            returnWord(prefix, word, btnInArea, originalBtnInBank) {
+                const area = document.getElementById(`${prefix}-area`);
+                const index = Array.from(area.children).indexOf(btnInArea);
+                
+                // Create placeholder back
+                const ph = document.createElement('button');
+                ph.className = 'word-btn placeholder';
+                ph.textContent = (index + 1);
+                ph.id = `${prefix}-placeholder-${index}`;
+                
+                area.replaceChild(ph, btnInArea);
+                originalBtnInBank.style.display = 'inline-block';
+            }
+
+            checkScrambleCompletion(prefix) {
+                const area = document.getElementById(`${prefix}-area`);
+                const buttons = area.querySelectorAll('.word-btn:not(.placeholder)');
+                const words = Array.from(buttons).map(b => b.textContent);
+                
+                if (words.length === this.scrambleState.words.length) {
+                    const arrangedSentence = words.join(' ');
+                    const correctSentence = this.scrambleState.words.join(' ');
+                    
+                    if (arrangedSentence === correctSentence) {
+                        audioManager.correct();
+                        // Disable interaction
+                        buttons.forEach(b => b.onclick = null);
+                        setTimeout(() => this.nextStep(), 1000);
+                    } else {
+                        audioManager.incorrect();
+                        // Flash incorrect
+                        buttons.forEach(b => b.style.borderColor = var(--incorrect));
+                        setTimeout(() => {
+                            buttons.forEach(b => b.style.borderColor = var(--primary));
+                        }, 500);
+                    }
+                }
+            }
+
+            setupYNPage() {
+                const item = this.gameState.currentItem;
+                document.getElementById('yn-img').src = dataManager.getImage(item);
+                const questionEl = document.getElementById('yn-question');
+                
+                // Randomly ask about current category or a different one
+                const categories = Object.keys(this.words);
+                const qCategory = Math.random() > 0.5 
+                    ? this.gameState.currentCategory 
+                    : categories.filter(c => c !== this.gameState.currentCategory)[0];
+                
+                questionEl.textContent = `Is it a ${qCategory.toLowerCase()}?`;
+                this.ynState = { correct: (qCategory === this.gameState.currentCategory) };
+            }
+
+            handleYN(answer) {
+                if (answer === this.ynState.correct) {
+                    audioManager.correct();
+                    this.nextStep();
+                } else {
+                    audioManager.incorrect();
+                }
+            }
+        }
+
+        // --- Initialization ---
+        const audioManager = new AudioManager();
+        const dataManager = new DataManager();
+        const editor = new Editor();
+        const game = new GameManger();
+
+        window.onload = () => {
+            game.init();
+        };
+
+        // Helper to get CSS variables in JS
+        const docStyle = getComputedStyle(document.documentElement);
+        const colorPrimary = docStyle.getPropertyValue('--primary').trim();
+        const colorIncorrect = docStyle.getPropertyValue('--incorrect').trim();
+
+    </style>
+</body>
+</html>
